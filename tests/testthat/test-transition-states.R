@@ -60,3 +60,31 @@ test_that('contour works', {
   p <- ggplot(df) + geom_contour(aes(x, y, z = z)) + transition_states(f, 2, 1)
   expect_silent(prerender(p, 50))
 })
+
+test_that('zero-length transitions keep one frame per state', {
+  df <- data.frame(x = 1:3, y = 1, state = letters[1:3])
+  p <- ggplot(df, aes(x, y)) + geom_point()
+  for (wrap in c(TRUE, FALSE)) {
+    anim <- p + transition_states(state, transition_length = 0, wrap = wrap)
+    built <- prerender(anim, 3)
+    vars <- built$scene$frame_vars
+    expect_identical(vars$closest_state, df$state)
+    expect_false(any(vars$transitioning))
+    x <- vapply(seq_len(get_nframes(built)), function(i) {
+      built$scene$get_frame(built, i)$data[[1]]$x
+    }, numeric(1))
+    expect_equal(x, df$x)
+  }
+})
+
+test_that('zero and positive transition lengths can be mixed', {
+  df <- data.frame(x = 1:3, y = 1, state = letters[1:3])
+  p <- ggplot(df, aes(x, y)) + geom_point() +
+    transition_states(state, transition_length = c(0, 1, 0))
+  built <- prerender(p, 8)
+  vars <- built$scene$frame_vars
+  expect_equal(nrow(vars), 8)
+  expect_identical(vars$closest_state[1:4], c('a', 'a', 'b', 'b'))
+  expect_identical(which(vars$transitioning), c(5L, 6L))
+  expect_equal(built$scene$get_frame(built, 3)$data[[1]]$x, 2)
+})

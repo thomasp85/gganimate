@@ -112,16 +112,22 @@ TransitionStates <- ggproto('TransitionStates', Transition,
     transition_length <- rep(params$transition_length, length.out = length(all_levels))
     if (!params$wrap) transition_length[length(transition_length)] <- 0
     state_length <- rep(params$state_length, length.out = length(all_levels))
-    frames <- distribute_frames(state_length, transition_length, params$nframes + if (params$wrap) 1 else 0)
+    wrap_frame <- transition_length[length(transition_length)] > 0
+    frames <- distribute_frames(state_length, transition_length, params$nframes + wrap_frame)
     params$nframes <- sum(frames$static_length) + sum(frames$transition_length)
     params$state_levels <- all_levels
     params$row_id <- row_state
     params$state_length <- frames$static_length
     params$transition_length <- frames$transition_length
+
+    # An instantaneous transition draws the first frame of the following state.
+    jumps <- which(transition_length == 0 & frames$transition_length == 1)
+    frames$static_length[jumps + 1] <- frames$static_length[jumps + 1] + 1
+    frames$transition_length[jumps] <- 0
     params$frame_info <- get_frame_info(
       static_levels = params$state_levels,
-      static_lengths = params$state_length,
-      transition_lengths = params$transition_length,
+      static_lengths = frames$static_length,
+      transition_lengths = frames$transition_length,
       nframes = params$nframes,
       static_first = TRUE,
       static_name = 'state')
