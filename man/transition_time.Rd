@@ -27,6 +27,10 @@ literal interpretation, in addition to the general ones provided by
 \itemize{
 \item \strong{frame_time} gives the time that the current frame corresponds to
 }
+
+Use glue syntax in labels supplied to \code{\link[ggplot2:labs]{ggplot2::labs()}}. An R expression
+inside braces is evaluated for each frame. The example below uses
+\code{format()} to display the month name when \code{frame_time} is a date.
 }
 
 \section{Object permanence}{
@@ -55,6 +59,16 @@ using computed variables in aesthetics.
 anim <- ggplot(airquality, aes(Day, Temp)) +
   geom_point(aes(colour = factor(Month))) +
   transition_time(Day)
+
+# Format a date as the month name in each frame's title
+monthly <- data.frame(
+  date = as.Date(c('2020-01-01', '2020-02-01', '2020-03-01')),
+  value = c(2, 5, 3)
+)
+monthly_anim <- ggplot(monthly, aes(date, value)) +
+  geom_point() +
+  labs(title = '{format(frame_time, "\%B")}') +
+  transition_time(date)
 
 # Removing a time point will prolong the tweening between neighbouring time
 # points so the time dimension stays linear
