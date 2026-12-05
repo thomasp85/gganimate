@@ -1,5 +1,8 @@
 # gganimate (development version)
 
+* Fix line ordering in `transition_reveal()` when a descending range gives
+  multiple vertices the same frame (#502).
+
 # gganimate 1.0.11
 
 * Fix an issue with label rendering in ggplot2 v4

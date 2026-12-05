@@ -40,6 +40,9 @@ Scene <- ggproto('Scene', NULL,
     self$group_column <- self$get_group_column(layers)
     self$match_shape <- self$get_shape_match(layers)
     self$transition_params$stat_align_layer <- vapply(layers, function(l) inherits(l$stat, 'StatAlign'), logical(1))
+    if (inherits(self$transition, 'TransitionReveal')) {
+      self$transition_params$line_layer <- vapply(layers, function(l) inherits(l$geom, 'GeomLine'), logical(1))
+    }
   },
   before_stat = function(self, layer_data) {
     layer_data <- self$transition$map_data(layer_data, self$transition_params)
