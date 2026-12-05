@@ -138,6 +138,18 @@ TransitionReveal <- ggproto('TransitionReveal', Transition,
       rank <- order(data$group, time)
       data <- data[rank, ]
       time <- time[rank]
+    } else if (type == 'path' && isTRUE(params$line_layer[layer_index]) && is.unsorted(params$along$frame_time)) {
+      # GeomLine sorts positions within a frame in ascending order.
+      position <- if (isTRUE(data$flipped_aes[1])) data$y else data$x
+      rank <- seq_along(time)
+      for (rows in split(rank, data$group)) {
+        position_time <- time[rows][order(position[rows])]
+        if (is.unsorted(position_time, na.rm = TRUE) && !is.unsorted(-position_time, na.rm = TRUE)) {
+          rank[rows] <- rows[order(time[rows], -position[rows], -rows)]
+        }
+      }
+      data <- data[rank, ]
+      time <- time[rank]
     }
 
     all_frames <- switch(
