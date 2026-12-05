@@ -14,8 +14,8 @@ aesthetic.}
 \item{range}{The time range to animate. If \code{NULL} it will be set to the range
 of \code{along}}
 
-\item{keep_last}{For non-path/polygon layers should the last row be kept for
-subsequent frames.}
+\item{keep_last}{Whether to keep the last row of each group in
+non-path/polygon layers for subsequent frames.}
 }
 \description{
 This transition allows you to let data gradually appear, based on a given
@@ -25,6 +25,11 @@ values into the closest frame. It further keeps old data for path and polygon
 type layers so that they are gradually build up instead of being a set of
 disconnected segments as will happen when using \code{\link[=transition_time]{transition_time()}} and
 \code{\link[=shadow_mark]{shadow_mark()}} together.
+}
+\details{
+To keep annotations visible after they appear, pass only the
+annotated rows to the label layer, give each label its own group, and use
+\code{keep_last = TRUE}.
 }
 \section{Label variables}{
 
@@ -67,13 +72,24 @@ anim1 <- ggplot(airquality, aes(Day, Temp, group = Month)) +
   geom_point(colour = 'red', size = 3) +
   transition_reveal(Day)
 
-# Points can be kept by giving them a unique group and set `keep = TRUE` (the
-# default)
+# Give each point its own group to keep it when keep_last = TRUE (the default)
 anim2 <- ggplot(airquality, aes(Day, Temp, group = Month)) +
   geom_line() +
   geom_point(aes(group = seq_along(Day))) +
   geom_point(colour = 'red', size = 3) +
   transition_reveal(Day)
+
+# Keep each annotation visible after its day has been revealed
+series <- data.frame(
+  day = 1:5,
+  value = c(2, 4, 3, 5, 4),
+  label = c(NA, "First event", NA, "Second event", NA)
+)
+annotations <- subset(series, !is.na(label))
+anim_labels <- ggplot(series, aes(day, value)) +
+  geom_line() +
+  geom_label(data = annotations, aes(label = label, group = seq_along(day))) +
+  transition_reveal(day, keep_last = TRUE)
 
 # Since ggplot2 3.4 geom_ribbon and geom_area has used stat_align
 # This stat is incompatible with transition_reveal when applied before
