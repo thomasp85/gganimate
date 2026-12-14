@@ -1,5 +1,7 @@
 # gganimate (development version)
 
+* Preserve character labels that resemble colours during transitions (#508).
+
 # gganimate 1.0.11
 
 * Fix an issue with label rendering in ggplot2 v4
