@@ -120,7 +120,8 @@ TransitionComponents <- ggproto('TransitionComponents', Transition,
     time <- as.numeric(row_vars$time)
     all_frames <- switch(
       type,
-      point = tween_components(data, ease, params$nframes, !!time, group, c(1, params$nframes), enter, exit, params$enter_length, params$exit_length),
+      point = tween_point(tween_components, data, ease, params$nframes, !!time, group, c(1, params$nframes),
+                          enter = enter, exit = exit, enter_length = params$enter_length, exit_length = params$exit_length),
       cli::cli_abort('{type} layers not currently supported by {.fun transition_components}')
     )
     all_frames$group <- paste0(all_frames$group, '<', all_frames$.frame, '>')
