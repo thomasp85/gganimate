@@ -187,7 +187,7 @@ TransitionFilter <- ggproto('TransitionFilter', Transition,
         next_filter <- if (i == length(filtered_data)) filtered_data[[1]] else filtered_data[[i + 1]]
         all_frames <- switch(
           type,
-          point = tween_state(all_frames, next_filter, ease, params$transition_length[i], !!id, enter, exit),
+          point = tween_point(tween_state, all_frames, ease, params$transition_length[i], !!id, to = next_filter, enter = enter, exit = exit),
           path = transform_path(all_frames, next_filter, ease, params$transition_length[i], !!id, enter, exit, match),
           polygon = transform_polygon(all_frames, next_filter, ease, params$transition_length[i], !!id, enter, exit, match),
           sf = transform_sf(all_frames, next_filter, ease, params$transition_length[i], !!id, enter, exit),
