@@ -165,18 +165,29 @@ ffmpeg_renderer <- function(format = 'auto', ffmpeg = NULL, options = list(pix_f
   function(frames, fps) {
     progress <- interactive()
     output_file <- tempfile(fileext = paste0('.', sub('^\\.', '', format)))
-    frame_loc <- dirname(frames[1])
-    file_glob <- sub('^.*(\\..+$)', 'gganim_plot%4d\\1', basename(frames[1]))
-    file_glob <- file.path(frame_loc, file_glob)
+    frame_loc <- tempfile('gganimate-ffmpeg-')
+    if (!dir.create(frame_loc)) cli::cli_abort('Failed to create a directory for FFmpeg frames')
+    on.exit(unlink(frame_loc, recursive = TRUE), add = TRUE)
+
+    # FFmpeg reads the numbered sequence, including every repeated frame.
+    frame_pattern <- 'gganim_plot%04d'
+    frame_ext <- sub('^.*(\\..+$)', '\\1', basename(frames[1L]))
+    file_glob <- file.path(frame_loc, paste0(frame_pattern, frame_ext))
+    frame_files <- file.path(frame_loc, paste0(sprintf(frame_pattern, seq_along(frames)), frame_ext))
+    linked <- suppressWarnings(file.link(frames, frame_files))
+    if (any(!linked) && !all(file.copy(frames[!linked], frame_files[!linked]))) {
+      cli::cli_abort('Failed to prepare frames for FFmpeg')
+    }
+
     system2(ffmpeg, c("-pattern_type sequence",
       paste0('-r ', fps),
-      paste0('-i ', file_glob),
+      '-i', shQuote(file_glob),
       '-y',
       '-loglevel ', if (progress) 'info' else 'quiet',
       paste0('-r ', fps),
       '-hide_banner',
       options,
-      output_file
+      shQuote(output_file)
     ))
     if (!file.exists(output_file)) cli::cli_abort('Rendering with ffmpeg failed to produce an output file')
     if (format == 'gif') {
