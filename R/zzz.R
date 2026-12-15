@@ -14,7 +14,7 @@ def_ren <- new.env(parent = emptyenv())
   } else if (requireNamespace('av', quietly = TRUE)) {
     def_ren$renderer <- av_renderer()
   } else {
-    def_ren$renderer <- file_renderer()
+    def_ren$renderer <- fallback_file_renderer
     def_ren$has_proper <- FALSE
   }
 
@@ -23,7 +23,7 @@ def_ren <- new.env(parent = emptyenv())
 .onAttach <- function(...) {
   if (!isTRUE(def_ren$has_proper)) {
     packageStartupMessage(
-      'No renderer backend detected. gganimate will default to writing frames to separate files\n',
+      'No renderer backend detected. By default, each animation writes frames to a new directory\n',
       'Consider installing:\n',
       '- the `gifski` package for gif output\n',
       '- the `av` package for video output\n',

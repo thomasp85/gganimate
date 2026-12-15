@@ -112,6 +112,14 @@ file_renderer <- function(dir = '.', prefix = 'gganim_plot', overwrite = FALSE) 
     invisible(new_names)
   }
 }
+
+fallback_file_renderer <- function(frames, fps) {
+  renderer <- file_renderer(dir = tempfile('gganim-', tmpdir = '.'))
+  unique_frames <- unique(frames)
+  paths <- renderer(unique_frames, fps)
+  invisible(paths[match(frames, unique_frames)])
+}
+
 #' @rdname renderers
 #' @export
 av_renderer <- function(file = NULL, vfilter = "null", codec = NULL, audio = NULL) {
