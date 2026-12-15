@@ -1,5 +1,7 @@
 # gganimate (development version)
 
+* Fix `ffmpeg_renderer()` discarding repeated frames and ignoring frame order (#411)
+
 # gganimate 1.0.11
 
 * Fix an issue with label rendering in ggplot2 v4
