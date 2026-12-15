@@ -11,6 +11,9 @@
 #' when calculating the view
 #' @param aspect_ratio If the coord is fixed, ensure that the view matches the
 #' given aspect ratio. Will override anything given in `fixed_x`/`fixed_y`
+#' @param range_x,range_y Optional functions that take the frame's lower and
+#' upper limits in data units and return two limits in the same units.
+#' The `fixed_x`, `fixed_y`, and `aspect_ratio` settings are applied afterward.
 #'
 #' @family views
 #'
@@ -38,9 +41,16 @@
 #'   transition_states(Species, transition_length = 4, state_length = 1) +
 #'   view_follow(fixed_x = c(4, NA), fixed_y = c(2, NA))
 #'
-view_follow <- function(fixed_x = FALSE, fixed_y = FALSE, exclude_layer = NULL, aspect_ratio = 1) {
+#' # Pad the calculated range on the x axis in every frame
+#' anim1 <- anim + view_follow(range_x = function(x) x + c(-0.5, 0.5))
+#'
+view_follow <- function(fixed_x = FALSE, fixed_y = FALSE, exclude_layer = NULL,
+                        aspect_ratio = 1, range_x = NULL, range_y = NULL) {
+  check_function(range_x, allow_null = TRUE)
+  check_function(range_y, allow_null = TRUE)
   ggproto(NULL, ViewFollow, exclude_layer = exclude_layer, aspect_ratio = aspect_ratio,
-          fixed_lim = list(x = fixed_x, y = fixed_y))
+          fixed_lim = list(x = fixed_x, y = fixed_y),
+          range_x = range_x, range_y = range_y)
 }
 
 #' @rdname gganimate-ggproto
@@ -49,6 +59,8 @@ view_follow <- function(fixed_x = FALSE, fixed_y = FALSE, exclude_layer = NULL, 
 #' @export
 #' @importFrom ggplot2 ggproto
 ViewFollow <- ggproto('ViewFollow', View,
+  range_x = NULL,
+  range_y = NULL,
   set_view = function(self, plot, params, i) {
     if (inherits(plot$layout$coord, 'CoordPolar')) {
       cli::cli_abort('{.fun view_follow} does not support polar coordinates')
@@ -64,8 +76,22 @@ ViewFollow <- ggproto('ViewFollow', View,
       y_range <- plot$layout$panel_scales_y[[1]]$trans$inverse(y_range)
     }
 
+    x_range <- modify_follow_range(x_range, self$range_x, 'range_x')
+    y_range <- modify_follow_range(y_range, self$range_y, 'range_y')
     self$reset_limits(plot, x_range, y_range)
   }
 )
 
 inf.omit <- function(x) x[is.finite(x)]
+
+modify_follow_range <- function(limits, modifier, arg) {
+  if (is.null(modifier)) return(limits)
+
+  # Inverting a reversed scale produces limits in descending order.
+  reversed <- all(is.finite(limits)) && limits[1] > limits[2]
+  adjusted <- modifier(if (reversed) rev(limits) else limits)
+  if (length(adjusted) != 2L || !is.null(dim(adjusted))) {
+    cli::cli_abort('{.arg {arg}} must return two limits')
+  }
+  if (reversed) rev(adjusted) else adjusted
+}

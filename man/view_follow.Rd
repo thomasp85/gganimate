@@ -8,7 +8,9 @@ view_follow(
   fixed_x = FALSE,
   fixed_y = FALSE,
   exclude_layer = NULL,
-  aspect_ratio = 1
+  aspect_ratio = 1,
+  range_x = NULL,
+  range_y = NULL
 )
 }
 \arguments{
@@ -23,6 +25,10 @@ when calculating the view}
 
 \item{aspect_ratio}{If the coord is fixed, ensure that the view matches the
 given aspect ratio. Will override anything given in \code{fixed_x}/\code{fixed_y}}
+
+\item{range_x, range_y}{Optional functions that take the frame's lower and
+upper limits in data units and return two limits in the same units.
+The \code{fixed_x}, \code{fixed_y}, and \code{aspect_ratio} settings are applied afterward.}
 }
 \description{
 This view will set the panels to include the data present in the frame.
@@ -47,6 +53,9 @@ anim1 <- ggplot(iris, aes(Sepal.Length, Sepal.Width)) +
   labs(title = "{closest_state}") +
   transition_states(Species, transition_length = 4, state_length = 1) +
   view_follow(fixed_x = c(4, NA), fixed_y = c(2, NA))
+
+# Pad the calculated range on the x axis in every frame
+anim1 <- anim + view_follow(range_x = function(x) x + c(-0.5, 0.5))
 
 }
 \seealso{
