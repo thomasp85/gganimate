@@ -101,9 +101,11 @@ TransitionReveal <- ggproto('TransitionReveal', Transition,
   setup_params = function(self, data, params) {
     params$along <- get_row_along(data, params$along_quo, params$nframes, params$range)
     params$require_stat <- is_placeholder(params$along)
-    static <- lengths(params$along$values) == 0
-    params$row_id <- Map(function(t, s) if (s) character() else t,
-                         t = params$along$values, s = static)
+    if (!params$require_stat) {
+      static <- lengths(params$along$values) == 0
+      params$row_id <- Map(function(t, s) if (s) character() else t,
+                           t = params$along$values, s = static)
+    }
     params
   },
   setup_params2 = function(self, data, params, row_vars) {
