@@ -59,29 +59,13 @@ transmute_fade <- function(type, ..., alpha = 0, name) {
   create_factory(
     type,
     default = function(x) {
-      if (!is.null(x$edge_alpha)) {
-        no_alpha <- is.na(x$edge_alpha)
-        x$edge_alpha[!no_alpha] <- alpha
-      } else if (!is.null(x$alpha)) {
-        no_alpha <- is.na(x$alpha)
-        x$alpha[!no_alpha] <- alpha
-      } else {
-        no_alpha <- TRUE
-      }
-      if (!is.null(x$colour)) x$colour[no_alpha] <- alpha(x$colour[no_alpha], alpha)
-      if (!is.null(x$fill)) x$fill[no_alpha] <- alpha(x$fill[no_alpha], alpha)
-      if (!is.null(x$edge_colour)) x$edge_colour[no_alpha] <- alpha(x$edge_colour[no_alpha], alpha)
-      if (!is.null(x$edge_fill)) x$edge_fill[no_alpha] <- alpha(x$edge_fill[no_alpha], alpha)
-      x
+      faded <- fade_alpha(x, c('edge_alpha', 'alpha'), alpha)
+      fade_colours(faded$x, c('colour', 'fill', 'edge_colour', 'edge_fill'), faded$no_alpha, alpha)
     },
     smooth = function(x) {
-      if (!is.null(x$alpha)) {
-        no_alpha <- is.na(x$alpha)
-        x$alpha[!no_alpha] <- alpha
-      }
-      if (!is.null(x$fill)) x$fill[no_alpha] <- alpha(x$fill[no_alpha], alpha)
-      if (!is.null(x$colour)) x$colour <- alpha(x$colour, alpha)
-      x
+      faded <- fade_alpha(x, 'alpha', alpha)
+      x <- fade_colours(faded$x, 'fill', faded$no_alpha, alpha)
+      fade_colours(x, 'colour', TRUE, alpha)
     },
     ...,
     name = name
@@ -137,11 +121,8 @@ transmute_recolour <- function(type, ..., colour = 'white', fill = colour, name)
   create_factory(
     type,
     default = function(x) {
-      if (!is.na(colour) && !is.null(x$colour)) x$colour <- colour
-      if (!is.na(fill) && !is.null(x$fill)) x$fill <- fill
-      if (!is.na(colour) && !is.null(x$edge_colour)) x$edge_colour <- colour
-      if (!is.na(fill) && !is.null(x$edge_fill)) x$edge_fill <- fill
-      x
+      x <- recolour_cols(x, c('colour', 'edge_colour'), colour)
+      recolour_cols(x, c('fill', 'edge_fill'), fill)
     },
     ...,
     name = name
@@ -200,6 +181,37 @@ transmute_drift <- function(type, ..., x_mod = 0, y_mod = 0, name) {
 # HELPERS -----------------------------------------------------------------
 
 
+fade_alpha <- function(x, cols, alpha) {
+  for (col in cols) {
+    if (!is.null(x[[col]])) {
+      no_alpha <- is.na(x[[col]])
+      if (any(!no_alpha)) x[[col]][!no_alpha] <- alpha
+      return(list(x = x, no_alpha = no_alpha))
+    }
+  }
+  list(x = x, no_alpha = TRUE)
+}
+fade_colours <- function(x, cols, mask, alpha) {
+  for (col in cols) {
+    if (!is.null(x[[col]])) {
+      idx <- mask & !is.na(x[[col]])
+      # Avoid coercing all-NA logical aesthetics (e.g. fill = NA) to character
+      if (any(idx)) x[[col]][idx] <- alpha(x[[col]][idx], alpha)
+    }
+  }
+  x
+}
+recolour_cols <- function(x, cols, value) {
+  if (is.na(value)) return(x)
+  for (col in cols) {
+    if (!is.null(x[[col]])) {
+      idx <- !is.na(x[[col]])
+      # Avoid coercing all-NA logical aesthetics (e.g. fill = NA) to character
+      if (any(idx)) x[[col]][idx] <- value
+    }
+  }
+  x
+}
 shrink_multielement <- function(size = 0) {
   function(x) {
     mean_x <- vapply(split(x$x, x$group), mean, numeric(1))
