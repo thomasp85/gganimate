@@ -142,7 +142,7 @@ TransitionReveal <- ggproto('TransitionReveal', Transition,
 
     all_frames <- switch(
       type,
-      point = tween_along(data, ease, params$nframes, !!time, group, c(1, params$nframes), FALSE, params$keep_last),
+      point = tween_point(tween_along, data, ease, params$nframes, !!time, group, c(1, params$nframes), FALSE, params$keep_last),
       path = tween_along(data, ease, params$nframes, !!time, group, c(1, params$nframes), TRUE, params$keep_last),
       polygon = tween_along(data, ease, params$nframes, !!time, group, c(1, params$nframes), TRUE, params$keep_last),
       cli::cli_abort('{type} layers not currently supported by {.fun transition_reveal}')

@@ -174,7 +174,8 @@ TransitionEvents <- ggproto('TransitionEvents', Transition,
     if (is.na(exit_length[1])) exit_length <- NULL
     all_frames <- switch(
       type,
-      point = tween_events(data, ease, params$nframes, !!start, !!end, c(1, params$nframes), enter, exit, !!enter_length, !!exit_length),
+      point = tween_point(tween_events, data, ease, params$nframes, !!start, !!end, c(1, params$nframes),
+                          enter = enter, exit = exit, enter_length = !!enter_length, exit_length = !!exit_length),
       cli::cli_abort('{type} layers not currently supported by {.fun transition_events}')
     )
     all_frames$group <- paste0(all_frames$group, '<', all_frames$.frame, '>')

@@ -127,7 +127,7 @@ TransitionTime <- ggproto('TransitionTime', Transition,
     for (i in seq_along(states)) {
       all_frames <- switch(
         type,
-        point = tween_state(all_frames, states[[i]], ease, nframes[i], !!id, enter, exit),
+        point = tween_point(tween_state, all_frames, ease, nframes[i], !!id, to = states[[i]], enter = enter, exit = exit),
         path = transform_path(all_frames, states[[i]], ease, nframes[i], !!id, enter, exit, match),
         polygon = transform_polygon(all_frames, states[[i]], ease, nframes[i], !!id, enter, exit, match),
         sf = transform_sf(all_frames, states[[i]], ease, nframes[i], !!id, enter, exit),

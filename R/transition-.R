@@ -187,6 +187,41 @@ get_frame_info <- function(static_levels, static_lengths, transition_lengths, nf
   names(info)[2:4] <- paste0(names(info)[2:4], static_name)
   info
 }
+has_text_labels <- function(data) {
+  label <- data[['label']]
+  is.character(label) && !is.object(label)
+}
+restore_text_labels <- function(data) {
+  if (identical(class(data$label), 'AsIs')) data$label <- unclass(data$label)
+  data
+}
+text_label_transmuter <- function(transmuter) {
+  if (is.null(transmuter)) return(NULL)
+  function(data) {
+    data <- transmuter(restore_text_labels(data))
+    if (has_text_labels(data)) data$label <- I(data$label)
+    data
+  }
+}
+tween_point <- function(tween, data, ..., to = NULL, enter = NULL, exit = NULL) {
+  # Tweenr infers colours from some character strings. Keep text labels discrete.
+  text_labels <- has_text_labels(data) && (is.null(to) || has_text_labels(to))
+  if (text_labels) {
+    data$label <- I(data$label)
+    if (!is.null(to)) to$label <- I(to$label)
+    enter <- text_label_transmuter(enter)
+    exit <- text_label_transmuter(exit)
+  }
+  frames <- if (!is.null(to)) {
+    tween(data, to, ..., enter = enter, exit = exit)
+  } else if (!is.null(enter) || !is.null(exit)) {
+    tween(data, ..., enter = enter, exit = exit)
+  } else {
+    tween(data, ...)
+  }
+  if (text_labels) frames <- restore_text_labels(frames)
+  frames
+}
 standardise_times <- function(times, name, to_class = NULL) {
   possible_classes <- c('integer', 'numeric', 'POSIXct', 'Date', 'difftime', 'hms')
   classes <- vapply(times[lengths(times) != 0], function(x) {
